@@ -14,6 +14,7 @@ This is a **romantic Christmas surprise web application** built with Three.js an
 - **MediaPipe Hand Landmarker** - Real-time hand gesture detection via webcam
 - **Post-processing**: EffectComposer, UnrealBloomPass for visual effects
 - **No build tools** - Pure vanilla JS with ES6 modules (CDN imports)
+- **Fonts**: Google Fonts (Cinzel, Noto Sans for Vietnamese support)
 
 ### Key Technologies
 ```javascript
@@ -96,20 +97,28 @@ y = 13cos(t) - 5cos(2t) - 2cos(3t) - cos(4t)
 ## Photo Management System
 
 ### Photo Sources (Priority Order)
-1. **User upload** via file input (unlimited)
-2. **Folder upload** via webkitdirectory (batch upload)
-3. **Auto-scan** from `./images/` directory (1.jpg - 200.jpg)
-4. **Predefined URLs** (fallback Unsplash images)
+1. **Auto-scan** from `./images/` directory - supports multiple naming patterns:
+   - `image1.jpg`, `image2.jpg`, ... (primary)
+   - `(1).jpg`, `(2).jpg`, ... (alternative)
+   - `1.jpg`, `2.jpg`, ... (simple)
+   - All patterns support both `.jpg` and `.jpeg` extensions
+2. **Predefined URLs** (fallback Unsplash images)
+3. **User upload/folder upload** - Hidden by default (can be re-enabled)
 
 ### Photo Integration
 ```javascript
-// Photos are added as Particle objects with type='PHOTO'
+// Photos are cached in photoParticles array for performance
+// Random selection on pinch gesture (no sequential cycling)
 // Positioned along tree helix with larger spacing
-// In SCATTER mode: orbit around center
-// In PHOTO_FOCUS mode: selected photo zooms to center
+// In SCATTER mode: orbit around center (2.5x scale)
+// In FOCUS mode: selected photo zooms to center (12x scale)
+// Cooldown: 1500ms between photo switches to prevent rapid cycling
 ```
 
-**Frame Design**: Gold metallic border with aspect-ratio preservation
+**Frame Design**: Muted gold (#c9a961) with reduced brightness
+- Metalness: 0.5 (was 1.0)
+- Roughness: 0.4 (was 0.1)
+- Aspect-ratio preservation maintained
 
 ---
 
@@ -133,10 +142,11 @@ EffectComposer
 - **Environment**: RoomEnvironment for realistic reflections
 
 ### Material Properties
-- **Metalness**: 0.2-1.0 (gold = 1.0, green = 0.2)
-- **Roughness**: 0.1-0.8 (smooth to matte)
-- **Emissive**: Subtle glow for depth
+- **Metalness**: 0.2-1.0 (gold = 0.5, green = 0.2)
+- **Roughness**: 0.1-0.8 (gold frame = 0.4, smooth to matte)
+- **Emissive**: Subtle glow for depth (frame has no emissive)
 - **Tone Mapping**: ReinhardToneMapping @ 2.2 exposure
+- **Camera Position**: z = 65 (30% further than default for better tree view)
 
 ---
 
@@ -162,36 +172,39 @@ const mainGroup, photoMeshGroup, particleSystem
 ### File Organization
 ```
 project/
-├── images/               # User photos (auto-scanned)
-│   ├── (1).jpg - (200).jpg
-├── audio/
-│   ├── music.mp3        # Background music
-│   └── voice.mp3        # Secret message (optional)
+├── images/               # User photos (auto-scanned, 1-200)
+│   ├── image1.jpg - image200.jpg (or other naming patterns)
+├── Another/
+│   └── audio.mp3        # Background music (autoplay enabled)
 ├── .github/
 │   └── copilot-instructions.md
 └── christmas_tree_enhanced.html  # Main file
 ```
 
 ### Performance Best Practices
-- **Particle count limits**: ~2000 main + 2500 dust = 4500 total
+- **Particle count limits**: 1800 main + 2000 dust + 800 snowflakes = 4600 total
 - **Texture size**: 128x128 for procedural textures
 - **Video resolution**: 640x480 max for webcam
 - **PixelRatio**: Capped at 2 for performance
 - **Geometry reuse**: Single geometry shared by material instances
+- **Photo caching**: `photoParticles` array cached to avoid repeated filtering
+- **Memory leak prevention**: No array allocations in gesture processing loop
+- **Snowflakes**: Individual meshes (800) instead of point cloud for realistic appearance
 
 ---
 
 ## Features to Implement (Roadmap)
 
 ### Phase 1: Essential Romantic Features ✅
-- [x] Background music player with loop
+- [x] Background music player with loop and autoplay
 - [x] Heart gesture mode (two-hand detection)
-- [x] "I LOVE YOU" animated text overlay
+- [x] Vietnamese love message overlay: "Giáng sinh an lành em nhé, yêu em"
+- [x] Random photo selection on pinch gesture
+- [x] Photo zoom with 12x scale in FOCUS mode
 - [ ] Photo captions with dates/locations
-- [ ] Music play/pause button
 
 ### Phase 2: Visual Polish 🎨
-- [ ] Falling snow particles (continuous)
+- [x] Realistic 6-pointed snowflakes with rotation
 - [ ] Fireworks particle explosion effect
 - [ ] Glowing trail following hand movement
 - [ ] Sparkle particles orbiting photos
@@ -277,6 +290,19 @@ console.log(renderer.info.render); // Draw calls, triangles
 
 ---
 
+## Recent Bug Fixes (Dec 2025)
+
+### Fixed Issues
+1. **Music autoplay** - Now plays automatically on page load with fallback to first click
+2. **Webcam UI** - Hidden completely for cleaner presentation
+3. **Gesture detection** - Fixed `debugInfo` reference errors, added proper event listener
+4. **Image loading** - Supports multiple naming patterns (image1.jpg, (1).jpg, 1.jpg)
+5. **Photo selection** - Random selection with 1500ms cooldown prevents spam
+6. **Memory leak** - Cached `photoParticles` array eliminates repeated filtering
+7. **Frame brightness** - Reduced gold intensity for better visual balance
+8. **Photo scale** - Increased to 12x in FOCUS mode for better visibility
+9. **Snow realism** - Changed to 6-pointed snowflake meshes with rotation
+
 ## Debugging Tips
 
 ### Common Issues & Solutions
@@ -313,11 +339,13 @@ Press `H` key to toggle UI visibility for cleaner screenshots.
 ## Romantic Customization Guide
 
 ### Personal Touches to Add
-1. **Replace default photos**: Add your couple photos in `./images/`
-2. **Custom music**: Replace `./audio/music.mp3` with her favorite song
-3. **Love message**: Edit `"I LOVE YOU ❤️"` text to your message
-4. **Color theme**: Adjust `CONFIG.colors` for her favorite colors
-5. **Title**: Change `"Merry Christmas"` to personalized greeting
+1. **Replace default photos**: Add your couple photos in `./images/` (supports multiple naming patterns)
+2. **Custom music**: Replace `./Another/audio.mp3` with her favorite song (autoplays)
+3. **Love message**: Currently set to `"Giáng sinh an lành em nhé, yêu em ❤️"` (Vietnamese)
+4. **Vietnamese support**: Uses Noto Sans font for proper character rendering
+5. **Color theme**: Adjust `CONFIG.colors` for her favorite colors (current: muted gold #c9a961)
+6. **Title**: Change `"Merry Christmas"` to personalized greeting
+7. **Upload controls**: Hidden by default, set `.controls-wrapper display: flex` to re-enable
 
 ### Easter Egg Ideas
 - Secret photo revealed on specific date/time
@@ -457,6 +485,58 @@ gesture-Christmas_tree-3d_with_photo/
 
 ---
 
+## Current Configuration (Dec 23, 2025)
+
+```javascript
+CONFIG = {
+    colors: {
+        champagneGold: 0xc9a961,  // Muted gold for frames
+        deepGreen: 0x03180a,
+        accentRed: 0x990000
+    },
+    particles: {
+        count: 1800,              // Main decorations
+        dustCount: 2000,          // Ambient sparkles
+        treeHeight: 24,
+        treeRadius: 8
+    },
+    camera: { z: 50 * 1.3 },      // 30% further back
+    music: {
+        url: './Another/audio.mp3',
+        enabled: true,
+        autoplay: true            // Starts automatically
+    },
+    preload: {
+        autoScanLocal: true,
+        scanCount: 200            // Scans image1-200.jpg
+    }
+}
+
+STATE = {
+    mode: 'TREE' | 'SCATTER' | 'HEART' | 'FOCUS',
+    focusIndex: -1,
+    focusTarget: null,
+    hand: { detected, x, y, twoHands }
+}
+
+// Vietnamese Love Message
+"Giáng sinh an lành em nhé, yêu em ❤️"
+Font: Noto Sans, 80px (reduced from 120px)
+
+// Photo Scaling
+TREE mode: 0.8x base
+SCATTER mode: 2.5x base
+FOCUS mode: 12x base (was 6x)
+
+// Snowflakes
+800 individual 6-pointed meshes
+Scale: 0.3-1.0 random
+Rotation: animated
+Fall speed: 0.02 units/frame
+```
+
+---
+
 **Remember**: This is a gift from the heart. Focus on the emotions and memories, not just the code. The imperfections make it more personal. ❤️
 
-*Last Updated: December 23, 2025*
+*Last Updated: December 23, 2025 - Post-Enhancement Session*
