@@ -6,7 +6,7 @@
     <title>Merry Christmas My Love 🎄</title>
     
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Great+Vibes&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Great+Vibes&family=Noto+Sans:wght@400;700&display=swap');
         
         body { 
             margin: 0; 
@@ -65,8 +65,8 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            font-family: 'Great Vibes', cursive;
-            font-size: 120px;
+            font-family: 'Noto Sans', 'Great Vibes', cursive, sans-serif;
+            font-size: 80px;
             color: #FF69B4;
             text-shadow: 0 0 60px #FF1493, 0 0 30px #FF69B4;
             opacity: 0;
@@ -92,7 +92,7 @@
             top: 30px;
             right: 30px;
             pointer-events: auto;
-            display: flex;
+            display: none;
             flex-direction: column;
             align-items: flex-end;
             gap: 10px;
@@ -299,7 +299,7 @@
     </div>
     
     <!-- Love Message -->
-    <div id="love-message">I LOVE YOU ❤️</div>
+    <div id="love-message">Giáng sinh an lành em nhé, yêu em ❤️</div>
     
     <!-- Webcam -->
     <div id="webcam-wrapper">
@@ -308,15 +308,15 @@
     
     <!-- Gesture Guide -->
     <div class="gesture-guide">
-        <h3>✋ GESTURES</h3>
-        <div class="gesture-item">✊ <strong>Vy nắm tay lại </strong> → Là cây thông nhé</div>
-        <div class="gesture-item">🖐 <strong>Vy Mở bàn tay</strong> → Bung lụa</div>
-        <div class="gesture-item">🤏 <strong>Vy Chụm ngón tay</strong> → Xem ảnh chúng mình</div>
-        <div class="gesture-item">🫶 <strong>Vy Hình trái tim</strong> → 💖</div>
+        <h3>✋ LÀM THEO NÈ~~</h3>
+        <div class="gesture-item">✊ <strong>Nắm tay lại </strong> → Là cây thông nhé</div>
+        <div class="gesture-item">🖐 <strong>Mở bàn tay</strong> → Bung lụa</div>
+        <div class="gesture-item">🤏 <strong>Chụm ngón tay </strong> → Xem ảnh chúng mình <br> (nhớ giữ ngón tay)</div>
+        <div class="gesture-item">🫶 <strong>Hình trái tim</strong> → 💖</div>
     </div>
     
     <!-- Copyright -->
-    <div id="copyright">© Quà tặng gửi bé Vy ❤️ by Nguyen Hoang Giang</div>
+    <div id="copyright">🎁 🎄❄️Quà tặng gửi bé Vy ❤️ by Nguyen Hoang Giang</div>
     
     <script type="module">
         import * as THREE from 'three';
@@ -332,7 +332,7 @@
         const CONFIG = {
             colors: {
                 bg: 0x000000,
-                champagneGold: 0xffd966,
+                champagneGold: 0xc9a961,
                 deepGreen: 0x03180a,
                 accentRed: 0x990000,
             },
@@ -378,6 +378,7 @@
         let handLandmarker, video;
         let caneTexture;
         let bgMusic;
+        let lastPinchTime = 0;
         const loveMessage = document.getElementById('love-message');
         const musicToggle = document.getElementById('music-toggle');
         
@@ -412,7 +413,7 @@
             scene.fog = new THREE.FogExp2(CONFIG.colors.bg, 0.01);
             
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 2, CONFIG.camera.z);
+            camera.position.set(0, 2, CONFIG.camera.z * 1.3);
             
             renderer = new THREE.WebGLRenderer({ 
                 antialias: true, 
@@ -480,18 +481,16 @@
                 bgMusic.loop = true;
                 bgMusic.volume = 0.5;
                 
-                musicToggle.addEventListener('click', () => {
-                    if (bgMusic.paused) {
-                        bgMusic.play().catch(e => console.log('Audio play failed:', e));
-                        musicToggle.textContent = '🎵 Pause Music';
-                    } else {
-                        bgMusic.pause();
-                        musicToggle.textContent = '🎵 Play Music';
-                    }
+                // Autoplay music
+                bgMusic.play().catch(e => {
+                    console.log('Autoplay failed, waiting for user interaction:', e);
+                    // Fallback: play on first user interaction
+                    document.addEventListener('click', () => {
+                        bgMusic.play().catch(err => console.log('Audio play failed:', err));
+                    }, { once: true });
                 });
             } catch(e) {
                 console.log('Audio setup failed:', e);
-                musicToggle.style.display = 'none';
             }
         }
         
@@ -644,7 +643,7 @@
                 } else if (mode === 'SCATTER' && this.type === 'PHOTO') {
                     s = this.baseScale * 2.5;
                 } else if (mode === 'FOCUS') {
-                    if (this.mesh === focusTargetMesh) s = this.baseScale * 6;
+                    if (this.mesh === focusTargetMesh) s = this.baseScale * 12;
                     else s = 0;
                 }
                 
@@ -779,29 +778,39 @@
         }
         
         function createSnow() {
-            const snowGeo = new THREE.BufferGeometry();
-            const snowCount = 1000;
-            const positions = new Float32Array(snowCount * 3);
-            
-            for (let i = 0; i < snowCount; i++) {
-                positions[i * 3] = (Math.random() - 0.5) * 100;
-                positions[i * 3 + 1] = Math.random() * 50 - 10;
-                positions[i * 3 + 2] = (Math.random() - 0.5) * 100;
+            // Create snowflake shape with 6 points
+            const snowflakeShape = new THREE.Shape();
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const x = Math.cos(angle) * 0.1;
+                const y = Math.sin(angle) * 0.1;
+                if (i === 0) snowflakeShape.moveTo(x, y);
+                else snowflakeShape.lineTo(x, y);
             }
+            snowflakeShape.closePath();
             
-            snowGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            
-            const snowMat = new THREE.PointsMaterial({
+            const snowGeo = new THREE.ShapeGeometry(snowflakeShape);
+            const snowMat = new THREE.MeshBasicMaterial({
                 color: 0xffffff,
-                size: 0.15,
                 transparent: true,
-                opacity: 0.6,
-                blending: THREE.AdditiveBlending
+                opacity: 0.7,
+                side: THREE.DoubleSide
             });
             
-            const snow = new THREE.Points(snowGeo, snowMat);
-            scene.add(snow);
-            snowParticles.push(snow);
+            // Create multiple snowflakes
+            for (let i = 0; i < 800; i++) {
+                const snowflake = new THREE.Mesh(snowGeo, snowMat);
+                snowflake.position.set(
+                    (Math.random() - 0.5) * 100,
+                    Math.random() * 50 - 10,
+                    (Math.random() - 0.5) * 100
+                );
+                const scale = 0.3 + Math.random() * 0.7;
+                snowflake.scale.set(scale, scale, scale);
+                snowflake.rotation.z = Math.random() * Math.PI * 2;
+                scene.add(snowflake);
+                snowParticles.push(snowflake);
+            }
         }
         
         // ==========================================
@@ -833,8 +842,10 @@
             const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
             const frameMat = new THREE.MeshStandardMaterial({
                 color: CONFIG.colors.champagneGold,
-                metalness: 1.0,
-                roughness: 0.1
+                metalness: 0.7,
+                roughness: 0.1,
+                emissive: 0x000000,
+                emissiveIntensity: 0
             });
             const frame = new THREE.Mesh(frameGeo, frameMat);
             
@@ -873,30 +884,42 @@
         
         function loadPredefinedImages() {
             const loader = new THREE.TextureLoader();
-            CONFIG.preload.images.forEach(url => {
-                loader.load(
-                    url,
-                    (t) => {
-                        t.colorSpace = THREE.SRGBColorSpace;
-                        addPhotoToScene(t);
-                    },
-                    undefined,
-                    (e) => console.log(`Skipped: ${url}`)
-                );
-            });
+            // CONFIG.preload.images.forEach(url => {
+            //     loader.load(
+            //         url,
+            //         (t) => {
+            //             t.colorSpace = THREE.SRGBColorSpace;
+            //             addPhotoToScene(t);
+            //         },
+            //         undefined,
+            //         (e) => console.log(`Skipped: ${url}`)
+            //     );
+            // });
             
             if (CONFIG.preload.autoScanLocal) {
+                // Try multiple naming patterns
+                const patterns = [
+                    (i) => `./images/image${i}.jpg`,
+                    (i) => `./images/image${i}.jpeg`,
+                    (i) => `./images/(${i}).jpg`,
+                    (i) => `./images/(${i}).jpeg`,
+                    (i) => `./images/${i}.jpg`,
+                    (i) => `./images/${i}.jpeg`
+                ];
+                
                 for (let i = 1; i <= CONFIG.preload.scanCount; i++) {
-                    const pathJpg = `./images/(${i}).jpg`;
-                    loader.load(
-                        pathJpg,
-                        (t) => {
-                            t.colorSpace = THREE.SRGBColorSpace;
-                            addPhotoToScene(t);
-                        },
-                        undefined,
-                        () => {} // Silent fail for auto-scan
-                    );
+                    patterns.forEach(pattern => {
+                        const path = pattern(i);
+                        loader.load(
+                            path,
+                            (t) => {
+                                t.colorSpace = THREE.SRGBColorSpace;
+                                addPhotoToScene(t);
+                            },
+                            undefined,
+                            () => {} // Silent fail for auto-scan
+                        );
+                    });
                 }
             }
         }
@@ -1013,12 +1036,16 @@
                     STATE.mode = 'TREE';
                     STATE.focusIndex = -1;
                     STATE.focusTarget = null;
+                    lastPinchTime = 0; // Reset cooldown
                 } else if (pinchRatio < 0.35) {
-                    if (STATE.mode !== 'FOCUS') {
+                    const currentTime = performance.now();
+                    // Only cycle if: 1) first pinch OR 2) 800ms cooldown passed since last pinch
+                    if (STATE.mode !== 'FOCUS' || (currentTime - lastPinchTime > 1500)) {
                         const photos = particleSystem.filter(p => p.type === 'PHOTO');
                         if (photos.length > 0) {
                             STATE.focusIndex = (STATE.focusIndex + 1) % photos.length;
                             STATE.focusTarget = photos[STATE.focusIndex].mesh;
+                            lastPinchTime = currentTime;
                         }
                     }
                     STATE.mode = 'FOCUS';
@@ -1026,6 +1053,7 @@
                     STATE.mode = 'SCATTER';
                     STATE.focusIndex = -1;
                     STATE.focusTarget = null;
+                    lastPinchTime = 0; // Reset cooldown
                 }
             } else {
                 STATE.hand.detected = false;
@@ -1093,15 +1121,14 @@
             particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
             
             // Update snow
-            snowParticles.forEach(snow => {
-                const positions = snow.geometry.attributes.position.array;
-                for (let i = 0; i < positions.length; i += 3) {
-                    positions[i + 1] -= 0.02;
-                    if (positions[i + 1] < -20) {
-                        positions[i + 1] = 30;
-                    }
+            snowParticles.forEach(snowflake => {
+                snowflake.position.y -= 0.02;
+                snowflake.rotation.z += 0.005;
+                if (snowflake.position.y < -20) {
+                    snowflake.position.y = 30;
+                    snowflake.position.x = (Math.random() - 0.5) * 100;
+                    snowflake.position.z = (Math.random() - 0.5) * 100;
                 }
-                snow.geometry.attributes.position.needsUpdate = true;
             });
             
             composer.render();
